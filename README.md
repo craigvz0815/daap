@@ -9,7 +9,7 @@ Single static page, no backend. Runway data, wind components, planning standard,
 
 ## Files
 - `index.html` — the whole app (HTML, CSS, JS). Edit airport data, pilot roster, tail numbers and the dispatch address at the top of the script block (`AP`, the pilot `<select>` options, `reg`, and `dispatch@clipperaviation.com`).
-- `manifest.json`, `icon-*.png`, `apple-touch-icon.png` — home-screen install.
+- `manifest.json`, `icon-64/180/192/512.png` (Clipper mark with DAAP) — favicon and home-screen install.
 - jsPDF loads from cdnjs for the PDF export.
 
 ## Data stored on the device
