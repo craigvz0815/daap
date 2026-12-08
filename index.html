@@ -442,7 +442,7 @@ function formRows(){
     ["PIC signature / flight-locating acceptance", "PIC: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest")+" · "+new Date().toLocaleString("en-US",{dateStyle:"short",timeStyle:"short"})+" / Flight locating acceptance: ________________ (dispatch)", i(18)],
   ];
 }
-function coverNote(){return "Form CAC-DAAP 01 attached — "+($("flight").value||"flight")+" · "+fmtDate($("date").value)+" · "+$("reg").value+" · "+R.dest+" Rwy "+R.code+"\nPIC "+($("picName").value||"—")+" / SIC "+($("sicName").value||"—")+"\nResult: "+resultLine()+"\n\nThe ForeFlight Runway Analysis summary is sent separately. Retain both with the flight-locating record for 90 days (Rev 0 Section 8)."}
+function coverNote(){return "Form CAC-DAAP 01 attached — "+($("flight").value||"flight")+" · "+fmtDate($("date").value)+" · "+$("reg").value+" · "+R.dest+" Rwy "+R.code+"\nPIC "+($("picName").value||"—")+" / SIC "+($("sicName").value||"—")+"\nResult: "+resultLine()}
 function resultLine(){return R.RB?(R.release?"RELEASABLE at "+R.std+", Landing Factor "+R.fac.toFixed(2):"NOT RELEASABLE AS PLANNED — reduce weight, change runway or alternate, or do not release"):"distances not entered"}
 function buildText(){
   const L=[];
@@ -455,7 +455,7 @@ function buildText(){
   L.push("RESULT: "+resultLine());
   if($("rem").value)L.push("Remarks: "+$("rem").value);
   L.push("Sent to dispatch@clipperaviation.com"+($("ccName").value?" · cc "+$("ccName").value:""));
-  L.push("Retain with the flight-locating record for 90 days (Section 8). Performance data of record: AFM and the ForeFlight Runway Analysis summary.");
+  L.push("Retain with the flight-locating record for 90 days (Section 8).");
   return L.join("\n");
 }
 
@@ -486,7 +486,7 @@ function makePdf(){
   y+=12;if(y+70>H-56){doc.addPage();header();y=84;}
   const rel=R.RB&&R.release;doc.setFillColor(rel?230:251,rel?242:233,rel?234:231);doc.rect(M,y,CW,24,"F");doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(rel?46:192,rel?139:57,rel?87:43);doc.text(ascii("RESULT: "+resultLine()),M+6,y+15);doc.setTextColor(0);y+=32;
   doc.setFont("helvetica","normal");doc.setFontSize(8.3);
-  const tail=["Remarks: "+($("rem").value||"—"),"Sent to dispatch@clipperaviation.com"+($("ccName").value?" · cc "+$("ccName").value:""),"Retain with the flight-locating record for 90 days (Section 8). Performance data of record: AFM and the ForeFlight Runway Analysis summary (attached separately)."];
+  const tail=["Remarks: "+($("rem").value||"—"),"Sent to dispatch@clipperaviation.com"+($("ccName").value?" · cc "+$("ccName").value:""),"Retain with the flight-locating record for 90 days (Section 8)."];
   tail.forEach(t=>{const l=doc.splitTextToSize(ascii(t),CW);doc.text(l,M,y);y+=l.length*lh+2});
   const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);footer(i,pages)}
   return doc;
