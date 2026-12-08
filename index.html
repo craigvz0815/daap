@@ -187,12 +187,30 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
 </section>
 
 <!-- 10 SIGN-OFF -->
-<style>.ini{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}@media(max-width:720px){.ini{grid-template-columns:repeat(3,1fr)}}.ini input{text-align:center;text-transform:uppercase;font-weight:700}</style>
+<style>.vl{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px;margin-top:8px}@media(max-width:720px){.vl{grid-template-columns:1fr}}.vn{display:inline-block;min-width:22px;color:var(--muted);font-weight:700;font-size:12.5px}.vsum{margin-top:8px}</style>
 <section class="card"><h2><span class="num">10</span>PIC verification and flight-locating acceptance (Sections 1.E, 7)</h2>
-  <div class="note">PIC initials each block: A crew · B airport and NOTAMs · C forecast and factor · D distances both runways and takeoff · E alternate, MEL, TOA briefing.</div>
-  <div class="ini" style="margin-top:8px">
-    <div><label>A · Crew</label><input id="iA" maxlength="4"></div><div><label>B · Airport</label><input id="iB" maxlength="4"></div><div><label>C · Forecast / factor</label><input id="iC" maxlength="4"></div><div><label>D · Distances / takeoff</label><input id="iD" maxlength="4"></div><div><label>E · Alt / MEL / TOA</label><input id="iE" maxlength="4"></div>
+  <div class="note" style="margin-top:0">Tick each worksheet item as you verify it. Ticked items carry the PIC's initials in the form's "PIC initial" column.</div>
+  <div class="vl">
+    <label class="chk"><input type="checkbox" class="vi" id="v1"><span class="vn">1</span>Flight / date / aircraft registration</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v2"><span class="vn">2</span>PIC name and §135.4 eligibility, check pilot</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v3"><span class="vn">3</span>SIC name and §135.4 eligibility, high-minimums SIC</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v4"><span class="vn">4</span>75-hr crew pairing satisfied</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v5"><span class="vn">5</span>Destination / runway(s) evaluated / LDA after NOTAMs</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v6"><span class="vn">6</span>On Approved Airport List</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v7"><span class="vn">7</span>Forecast at ETA: wind, temperature, altimeter, surface, RwyCC</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v8"><span class="vn">8</span>Landing Factor used</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v9"><span class="vn">9</span>ForeFlight unfactored / factored distance / LDA</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v10"><span class="vn">10</span>Most favorable runway (still air) acceptable</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v11"><span class="vn">11</span>Most suitable runway (expected wind) acceptable</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v12"><span class="vn">12</span>Takeoff from destination acceptable at planned weight</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v13"><span class="vn">13</span>Alternate / runway / factor / acceptable</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v14"><span class="vn">14</span>MEL items affecting landing</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v15"><span class="vn">15</span>Crosswind limit for condition (4.E)</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v16"><span class="vn">16</span>Planning standard applied</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v17"><span class="vn">17</span>TOA assessment: factor or LDF; result vs LDA</label>
+    <label class="chk"><input type="checkbox" class="vi" id="v18"><span class="vn">18</span>PIC signature / flight-locating acceptance</label>
   </div>
+  <div class="vsum" id="vsum"></div>
   <div class="g g3" style="margin-top:10px">
     <div><label>PIC signature (type full name)</label><input id="sig"></div>
     <div><label>Flight locating acceptance (name)</label><input id="flName"></div>
@@ -241,7 +259,7 @@ const AP={
 const LDF={tp:{"6":1.67,"5g":1.92,"5s":2.0,"4":2.2,"3":2.4,"2":2.7,"1":2.9},nr:{"6":1.67,"5g":2.3,"5s":2.6,"4":2.8,"3":3.2,"2":4.0,"1":5.1}};
 const XW={6:25,5:15,4:10,3:10,2:5,1:5,0:0};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null}};
-const FIELDS=["flight","date","eta","reg","ops","lw","picName","sicName","sicHM","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","iA","iB","iC","iD","iE","sig","flName","rem","attest","ccName","cc"];
+const FIELDS=["flight","date","eta","reg","ops","lw","picName","sicName","sicHM","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11","v12","v13","v14","v15","v16","v17","v18","sig","flName","rem","attest","ccName","cc"];
 const val=id=>{const e=$(id);return e.type==="checkbox"?e.checked:e.value};
 const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
 const fmt=n=>n==null?"—":Math.round(n).toLocaleString("en-US");
@@ -381,6 +399,8 @@ function compute(){
   $("vStd").textContent=std;$("vFac").textContent=fac.toFixed(2);$("vRwy").textContent=$("apt").value+" "+code;
   const vp=$("vPill");const release=RB&&RB.ok&&(RA?RA.ok:true)&&(tok!==false)&&$("tko").value!=="No";
   if(!RB){vp.className="pill off";vp.textContent="Enter the ForeFlight distances"}else if(release){vp.className="pill ok";vp.textContent="Release at "+std+" — factor "+fac.toFixed(2)}else{vp.className="pill bad";vp.textContent="Not releasable as planned — reduce weight, change runway or alternate, or do not release"}
+  // verification summary
+  const vt=[...document.querySelectorAll(".vi")],vd=vt.filter(c=>c.checked).length;const vs=$("vsum");vs.innerHTML="";const sp=document.createElement("span");sp.className="pill "+(vd===vt.length?"ok":vd?"warn":"off");sp.textContent=vd===vt.length?"All 18 items verified — initials "+(picInitials()||"—"):vd+" of 18 verified";vs.appendChild(sp);
   // subject + text
   const dest=$("apt").value;
   $("subj").value="Form CAC-DAAP 01 — "+($("flight").value||"flight")+" "+($("date").value||"")+" — "+dest+" Rwy "+code+" — "+std+(RB?(release?" — releasable":" — NOT releasable"):"");
@@ -390,33 +410,35 @@ function compute(){
   saveDraft();
 }
 
+function picInitials(){return ($("picName").value||"").split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join("")}
 function fmtDate(d){if(!d)return "—";const [y,m,dd]=d.split("-");return m&&dd?m+"/"+dd+"/"+y:d}
 function formRows(){
-  const v=id=>$(id).value||"—",yn=id=>$(id).checked?"Y":"N",n=id=>$(id).value?fmt(num(id)):"—",i=id=>($(id).value||"").toUpperCase();
+  const v=id=>$(id).value||"—",yn=id=>$(id).checked?"Y":"N",n=id=>$(id).value?fmt(num(id)):"—";
+  const ini=picInitials();const i=k=>$("v"+k).checked?ini:"";
   const w=R.w,rA=$("rA").value,rB=$("rB").value;
   const windTxt=(isVrb()?"VRB":v("wdir")+"°")+" / "+v("wspd")+" kt"+($("wgst").value?" G"+v("wgst"):"")+" ("+($("wref").value==="T"?"true":"mag")+")";
   const pbarTxt=$("pbar").value?$("pbar").options[$("pbar").selectedIndex].text:"none";
   const comp=w?(w.vrb?"variable — no headwind credit; crosswind up to "+w.xw.toFixed(0)+" kt":(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt, crosswind "+w.xw.toFixed(0)+" kt"):"components not computed";
   const altTxt=$("altApt").value?v("altApt")+" / Rwy "+v("altRwy")+" / "+v("altFac").split(" ")[0]+" / "+(R.altOK==null?"distances not entered":(R.altOK?"Y":"N")+" — "+fmt(num("altD")*parseFloat($("altFac").value))+" vs "+n("altL")+" ft"):"None required";
   return [
-    ["Flight / date / aircraft registration", v("flight")+" / "+fmtDate($("date").value)+($("eta").value?" ETA "+v("eta"):"")+" / "+v("reg")+" · "+v("ops")+($("lw").value?" · planned LW "+n("lw")+" lb":""), ""],
-    ["PIC name, total time, time in type, check pilot (Y/N)", v("picName")+" — §135.4 minimums verified from training records (Section 1.E)", i("iA")],
-    ["SIC name, total time, SIC time in type, high-minimums SIC (Y/N)", v("sicName")+" — §135.4 minimums verified from training records; high-minimums SIC: "+(R.hm?"Y — PIC makes the landing":"N"), i("iA")],
-    ["75-hr crew pairing satisfied (Y/N)", "Y — verified from training records (Section 1.E)", i("iA")],
-    ["Destination / runway(s) evaluated / LDA after NOTAMs", R.dest+" / Rwy "+rB+" (planned)"+(rA!==rB?", Rwy "+rA+" (still air)":"")+" / "+n("lda")+" ft (published "+v("ldaPub")+")", i("iB")],
-    ["On Approved Airport List (Y/N) or first-time evaluation attached", "Y — Rev 0 Section 6.B · NOTAMs checked: "+yn("notam"), i("iB")],
-    ["Forecast at ETA: wind, temperature, altimeter, surface condition, RwyCC", v("wxSrc")+" · wind "+windTxt+" · "+v("temp")+" °C · "+v("alt")+" inHg · "+v("sfc")+" · RwyCC "+R.rcc0+(R.rcc<R.rcc0?" → "+R.rcc+" (braking report "+pbarTxt+" governs)":" · braking report "+pbarTxt)+" · Rwy "+rB+": "+comp+(($("dWs").checked||$("dTs").checked||$("dFrz").checked)?" · "+[$("dWs").checked?"windshear":"",$("dTs").checked?"TS within 10 NM":"",$("dFrz").checked?"precip near freezing":""].filter(Boolean).join(", "):""), i("iC")],
-    ["Landing Factor used (1.25 / 1.44 / 1.67 / 1.92)", R.fac.toFixed(2)+" — "+R.why+($("force60").checked?" (PIC election)":""), i("iC")],
-    ["ForeFlight unfactored landing distance / factored distance / LDA", "Rwy "+rB+": "+n("dB")+" / "+v("fB")+" / "+n("lB")+" ft"+(rA!==rB?" · Rwy "+rA+": "+n("dA")+" / "+v("fA")+" / "+n("lA")+" ft":""), i("iD")],
-    ["Most favorable runway (still air) acceptable (Y/N)", R.RA?(R.RA.ok?"Y":"N")+" — Rwy "+rA+", margin "+v("mA")+" ft":"— distances not entered", i("iD")],
-    ["Most suitable runway (expected wind) acceptable (Y/N)", R.RB?(R.RB.ok?"Y":"N")+" — Rwy "+rB+", margin "+v("mB")+" ft":"— distances not entered", i("iD")],
-    ["Takeoff from destination acceptable at planned weight (Y/N)", v("tko")+($("mlw").value?" · ForeFlight runway-limited max LW "+n("mlw")+" lb":"")+" · TOLD card: "+v("told"), i("iD")],
-    ["Alternate / runway / factor / acceptable (Y/N)", altTxt, i("iE")],
-    ["MEL items affecting landing (none / list)", R.melOk?"None — PIC attests no Section 5.E item deferred":"DEFERRAL PRESENT — "+v("melTxt")+($("mRev").checked?" · reverse/beta deferred (no-reverse LDF row)":""), i("iE")],
-    ["Crosswind limit for condition (Section 4.E)", R.xwl+" kt"+(w?" · crosswind at ETA "+(w.gxw!=null?w.gxw:w.xw).toFixed(0)+" kt":""), i("iC")],
-    ["Planning standard applied: 60% / 80% DAAP", R.std, i("iC")],
-    ["TOA assessment: factor 1.15 or LDF ___ ; result ___ ft vs LDA ___ ft", (R.tf?("factor "+R.tf.toFixed(2)+" ("+R.tm+")"+(R.tr?" · result "+R.tr+" ft → "+(R.tok?"within LDA":"EXCEEDS LDA"):"")):R.tm)+($("brief").value?" · briefed: "+v("brief"):""), i("iE")],
-    ["PIC signature / flight-locating acceptance", "PIC: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest")+" · "+new Date().toLocaleString("en-US",{dateStyle:"short",timeStyle:"short"})+" / Flight locating: "+v("flName"), ""],
+    ["Flight / date / aircraft registration", v("flight")+" / "+fmtDate($("date").value)+($("eta").value?" ETA "+v("eta"):"")+" / "+v("reg")+" · "+v("ops")+($("lw").value?" · planned LW "+n("lw")+" lb":""), i(1)],
+    ["PIC name, total time, time in type, check pilot (Y/N)", v("picName")+" — §135.4 minimums verified from training records (Section 1.E)", i(2)],
+    ["SIC name, total time, SIC time in type, high-minimums SIC (Y/N)", v("sicName")+" — §135.4 minimums verified from training records; high-minimums SIC: "+(R.hm?"Y — PIC makes the landing":"N"), i(3)],
+    ["75-hr crew pairing satisfied (Y/N)", "Y — verified from training records (Section 1.E)", i(4)],
+    ["Destination / runway(s) evaluated / LDA after NOTAMs", R.dest+" / Rwy "+rB+" (planned)"+(rA!==rB?", Rwy "+rA+" (still air)":"")+" / "+n("lda")+" ft (published "+v("ldaPub")+")", i(5)],
+    ["On Approved Airport List (Y/N) or first-time evaluation attached", "Y — Rev 0 Section 6.B · NOTAMs checked: "+yn("notam"), i(6)],
+    ["Forecast at ETA: wind, temperature, altimeter, surface condition, RwyCC", v("wxSrc")+" · wind "+windTxt+" · "+v("temp")+" °C · "+v("alt")+" inHg · "+v("sfc")+" · RwyCC "+R.rcc0+(R.rcc<R.rcc0?" → "+R.rcc+" (braking report "+pbarTxt+" governs)":" · braking report "+pbarTxt)+" · Rwy "+rB+": "+comp+(($("dWs").checked||$("dTs").checked||$("dFrz").checked)?" · "+[$("dWs").checked?"windshear":"",$("dTs").checked?"TS within 10 NM":"",$("dFrz").checked?"precip near freezing":""].filter(Boolean).join(", "):""), i(7)],
+    ["Landing Factor used (1.25 / 1.44 / 1.67 / 1.92)", R.fac.toFixed(2)+" — "+R.why+($("force60").checked?" (PIC election)":""), i(8)],
+    ["ForeFlight unfactored landing distance / factored distance / LDA", "Rwy "+rB+": "+n("dB")+" / "+v("fB")+" / "+n("lB")+" ft"+(rA!==rB?" · Rwy "+rA+": "+n("dA")+" / "+v("fA")+" / "+n("lA")+" ft":""), i(9)],
+    ["Most favorable runway (still air) acceptable (Y/N)", R.RA?(R.RA.ok?"Y":"N")+" — Rwy "+rA+", margin "+v("mA")+" ft":"— distances not entered", i(10)],
+    ["Most suitable runway (expected wind) acceptable (Y/N)", R.RB?(R.RB.ok?"Y":"N")+" — Rwy "+rB+", margin "+v("mB")+" ft":"— distances not entered", i(11)],
+    ["Takeoff from destination acceptable at planned weight (Y/N)", v("tko")+($("mlw").value?" · ForeFlight runway-limited max LW "+n("mlw")+" lb":"")+" · TOLD card: "+v("told"), i(12)],
+    ["Alternate / runway / factor / acceptable (Y/N)", altTxt, i(13)],
+    ["MEL items affecting landing (none / list)", R.melOk?"None — PIC attests no Section 5.E item deferred":"DEFERRAL PRESENT — "+v("melTxt")+($("mRev").checked?" · reverse/beta deferred (no-reverse LDF row)":""), i(14)],
+    ["Crosswind limit for condition (Section 4.E)", R.xwl+" kt"+(w?" · crosswind at ETA "+(w.gxw!=null?w.gxw:w.xw).toFixed(0)+" kt":""), i(15)],
+    ["Planning standard applied: 60% / 80% DAAP", R.std, i(16)],
+    ["TOA assessment: factor 1.15 or LDF ___ ; result ___ ft vs LDA ___ ft", (R.tf?("factor "+R.tf.toFixed(2)+" ("+R.tm+")"+(R.tr?" · result "+R.tr+" ft → "+(R.tok?"within LDA":"EXCEEDS LDA"):"")):R.tm)+($("brief").value?" · briefed: "+v("brief"):""), i(17)],
+    ["PIC signature / flight-locating acceptance", "PIC: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest")+" · "+new Date().toLocaleString("en-US",{dateStyle:"short",timeStyle:"short"})+" / Flight locating: "+v("flName"), i(18)],
   ];
 }
 function resultLine(){return R.RB?(R.release?"RELEASABLE at "+R.std+", Landing Factor "+R.fac.toFixed(2):"NOT RELEASABLE AS PLANNED — reduce weight, change runway or alternate, or do not release"):"distances not entered"}
@@ -485,6 +507,7 @@ async function sendGmail(){
   if(ccA&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ccA)){setStatus("The cc address does not look like an email address.","warn");return}
   if($("ccName").value&&!ccA){setStatus("Enter "+$("ccName").value+"'s email address for the cc, or choose No cc.","warn");return}
   if(!$("attest").checked){setStatus("Tick the PIC attestation before sending.","warn");return}
+  {const left=[...document.querySelectorAll(".vi")].filter(c=>!c.checked).length;if(left){setStatus("Verify every worksheet item in section 10 before sending ("+left+" left).","warn");return}}
   $("bGmail").disabled=true;setStatus("Sending…","off");
   try{
     let attachments=[];
@@ -506,6 +529,7 @@ async function downloadPdf(){
 async function sharePdf(){
   if(!window.jspdf||!navigator.share){return}
   if(!$("attest").checked){setStatus("Tick the PIC attestation before sending.","warn");return}
+  {const left=[...document.querySelectorAll(".vi")].filter(c=>!c.checked).length;if(left){setStatus("Verify every worksheet item in section 10 before sending ("+left+" left).","warn");return}}
   try{const file=new File([makePdf().output("blob")],pdfName(),{type:"application/pdf"});
     await navigator.share({files:[file],title:$("subj").value,text:"To: dispatch@clipperaviation.com"+($("cc").value?"  Cc: "+$("cc").value.trim():"")+"\n\n"+$("out").textContent});
     setStatus("Shared — in Mail, address it to dispatch@clipperaviation.com"+($("cc").value?" and cc "+$("cc").value.trim():"")+".","ok");rememberCc()}
