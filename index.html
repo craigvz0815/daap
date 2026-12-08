@@ -312,14 +312,16 @@ function compute(){
   const ldaN=num("lda");if(ldaN==null)aptReasons.push("LDA after NOTAMs not entered");
   const g2=aptReasons.length===0;
   // condition at ETA
-  const w=wind(code),sfc=$("sfc").value,rcc0=parseInt($("rcc").value,10),pb=$("pbar").value===""?null:parseInt($("pbar").value,10);
-  const rcc=pb==null?rcc0:Math.min(rcc0,pb);
+  const w=wind(code),sfc=$("sfc").value,rccSel=parseInt($("rcc").value,10),pb=$("pbar").value===""?null:parseInt($("pbar").value,10);
+  // one effective condition: surface drives it; a RwyCC of 4 or below means contaminated; a braking report below Good degrades it (Good never does)
+  const base=sfc==="Contaminated"?Math.min(4,rccSel):(rccSel<=4?rccSel:(sfc==="Dry"?6:5));
+  const rcc0=base,rcc=(pb!=null&&pb<5)?Math.min(base,pb):base;
   const condReasons=[];
   if($("wxSrc").value==="None available")condReasons.push("No weather reporting source for ETA");
   if(w){const tw=Math.max(-(w.hw),w.ghw!=null?-(w.ghw):-(w.hw));if(tw>0.05)condReasons.push("Tailwind component "+tw.toFixed(0)+" kt at ETA on Rwy "+code);}
   if($("dWs").checked)condReasons.push("Windshear");if($("dTs").checked)condReasons.push("Thunderstorm within 10 NM");if($("dFrz").checked)condReasons.push("Precipitation within 3 °C of freezing");
-  if(sfc==="Contaminated"||rcc<=4)condReasons.push("Contaminated runway — RwyCC "+rcc+(pb!=null&&pb<rcc0?" (braking report governs)":""));
-  const xwl=XW[Math.max(0,Math.min(6,sfc==="Dry"?Math.min(6,rcc):Math.min(5,rcc)))];
+  if(rcc<=4)condReasons.push("Contaminated runway — RwyCC "+rcc+(pb!=null&&pb<rcc0?" (braking report governs)":""));
+  const xwl=XW[rcc];
   if(w&&(w.gxw!=null?w.gxw:w.xw)>xwl)condReasons.push("Crosswind "+((w.gxw!=null?w.gxw:w.xw)).toFixed(0)+" kt exceeds the "+xwl+" kt limit for this condition");
   const g3=condReasons.length===0&&!!w;
   // MEL / takeoff
@@ -331,10 +333,10 @@ function compute(){
   const grooved=!!(r&&r.g),ldaFor144=(ldaN||0)>=4000;
   let std,fac,why;
   const allOK=g1&&g2&&g3&&g4&&!$("force60").checked;
-  if(sfc==="Dry"&&rcc===6){if(allOK){std="80% DAAP";fac=1.25;why="All four gates satisfied, dry runway."}else{std="60%";fac=1.67;why="Standard dry."}}
-  else if(sfc==="Wet"&&rcc===5){if(allOK&&grooved&&ldaFor144){std="80% DAAP";fac=1.44;why="Wet, grooved/PFC runway with LDA ≥ 4,000 ft."}else{std="60%";fac=1.92;why=allOK?("Wet forecast; 1.44 not available — "+(grooved?"LDA under 4,000 ft":"runway not grooved/PFC")+"."):"Wet forecast, 60% Wet by policy."}}
-  else{std="60%";fac=sfc==="Dry"?1.67:1.92;why="Contaminated or below Good: DAAP 80% not authorized; confirm the TOA assessment.";}
-  if($("force60").checked){std="60%";fac=sfc==="Dry"?1.67:1.92;why="PIC elected the 60% standard."}
+  if(rcc===6){if(allOK){std="80% DAAP";fac=1.25;why="All four gates satisfied, dry runway."}else{std="60%";fac=1.67;why="Standard dry."}}
+  else if(rcc===5){if(allOK&&grooved&&ldaFor144){std="80% DAAP";fac=1.44;why="Wet, grooved/PFC runway with LDA ≥ 4,000 ft."}else{std="60%";fac=1.92;why=allOK?("Wet forecast; 1.44 not available — "+(grooved?"LDA under 4,000 ft":"runway not grooved/PFC")+"."):"Wet forecast, 60% Wet by policy."}}
+  else{std="60%";fac=1.92;why="Contaminated or below Good (RwyCC "+rcc+"): DAAP 80% not authorized; plan 60% Wet and confirm the TOA assessment.";}
+  if($("force60").checked){std="60%";fac=rcc===6?1.67:1.92;why="PIC elected the 60% standard."}
   // wind display
   const c=$("comp");c.innerHTML="";
   if(w&&w.vrb){const add=(t,cls)=>{const s=document.createElement("span");s.className="pill "+cls;s.textContent=t;c.appendChild(s)};
@@ -361,8 +363,8 @@ function compute(){
   const dB=num("dB"),lB=num("lB"),nr=$("mRev").checked;
   let tm="",tf=null,tr="",tok=null;
   if(rcc===0){tm="Nil — landing prohibited";tf=null;}
-  else if(sfc==="Dry"&&rcc===6){tm="ForeFlight Landing Factor 1.15";tf=1.15}
-  else if(rcc===5&&grooved&&sfc!=="Contaminated"){tm="ForeFlight Landing Factor 1.15 (wet, grooved)";tf=1.15}
+  else if(rcc===6){tm="ForeFlight Landing Factor 1.15";tf=1.15}
+  else if(rcc===5&&grooved){tm="ForeFlight Landing Factor 1.15 (wet, grooved)";tf=1.15}
   else{const key=rcc===5?"5s":String(rcc);tf=(nr?LDF.nr:LDF.tp)[key];tm="Actual × LDF "+(nr?"no-reverse row":"turboprop row")+(pb!=null&&pb<rcc0?" (braking report governs)":"")}
   $("toaM").value=tm;$("toaF").value=tf?tf.toFixed(2):"—";
   const tp=$("toaP");tp.innerHTML="";
@@ -405,7 +407,7 @@ function buildText(){
   L.push("On Approved Airport List: Yes — Rev 0 Section 6.B");
   L.push("");
   L.push("C. FORECAST AT ETA AND FACTOR  (PIC initial: "+v("iC")+")");
-  L.push("Source: "+v("wxSrc")+" · wind "+(isVrb()?"VRB":v("wdir")+"°")+" / "+v("wspd")+" kt"+($("wgst").value?" G"+v("wgst"):"")+" ("+($("wref").value==="T"?"true":"magnetic")+") · temp "+v("temp")+" °C · altimeter "+v("alt")+" · surface "+v("sfc")+" · RwyCC "+R.rcc0+(R.pb!=null?" · braking report code "+R.pb+(R.pb<R.rcc0?" (governs → "+R.rcc+")":""):""));
+  L.push("Source: "+v("wxSrc")+" · wind "+(isVrb()?"VRB":v("wdir")+"°")+" / "+v("wspd")+" kt"+($("wgst").value?" G"+v("wgst"):"")+" ("+($("wref").value==="T"?"true":"magnetic")+") · temp "+v("temp")+" °C · altimeter "+v("alt")+" · surface "+v("sfc")+" · RwyCC "+R.rcc0+(R.pb!=null?" · braking report "+$("pbar").options[$("pbar").selectedIndex].text+(R.rcc<R.rcc0?" (governs → RwyCC "+R.rcc+")":""):""));
   if(w&&w.vrb)L.push("Components Rwy "+R.code+": wind variable — no headwind credit, no tailwind assumed; crosswind up to "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · crosswind limit for condition (4.E): "+R.xwl+" kt · runway in use to be confirmed with ATIS/tower");
   else if(w)L.push("Components Rwy "+R.code+": "+(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt · crosswind "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · crosswind limit for condition (4.E): "+R.xwl+" kt");
   L.push("Disqualifiers: windshear "+yn("dWs")+" · TS within 10 NM "+yn("dTs")+" · precip near freezing "+yn("dFrz"));
@@ -508,6 +510,8 @@ document.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListene
   if(id==="apt"){$("lda").dataset.auto="1";$("rA").dataset.touched="";$("rB").dataset.touched="";fillRunways(false)}
   if(id==="rwy"){$("lda").dataset.auto="1";$("rB").dataset.touched="";syncRunway()}
   if(id==="wxText")parseWx();
+  if(id==="sfc"){const v=$("sfc").value;$("rcc").value=v==="Dry"?"6":v==="Wet"?"5":(parseInt($("rcc").value,10)>4?"4":$("rcc").value)}
+  if(id==="rcc"){const n=parseInt($("rcc").value,10);$("sfc").value=n===6?"Dry":n===5?"Wet":"Contaminated"}
   if(id==="lda")syncRunway();
   compute();
 })});
