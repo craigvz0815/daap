@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Form CAC-DAAP 01 — Destination Airport Analysis Worksheet</title>
-<meta name="claude:search" content="Online version of Clipper Aviation's Form CAC-DAAP 01, the Destination Airport Analysis worksheet for King Air B300 landings under OpSpec C049. A pilot picks the destination runway and crew, enters pilot times, the forecast at ETA, attests to the MEL and enters ForeFlight landing distances; the page fills in runway data, works out the planning standard, Landing Factor, wind components, factored distances and the time-of-arrival check, then emails or downloads the completed worksheet. Also called the DAAP worksheet, the 80% worksheet or the pre-flight landing analysis form.">
+<meta name="claude:search" content="Online version of Clipper Aviation's Form CAC-DAAP 01, the Destination Airport Analysis worksheet for King Air B300 landings under OpSpec C049. A pilot picks the destination runway and crew, enters the forecast at ETA, attests to the MEL and enters ForeFlight landing distances; the page fills in runway data, works out the planning standard, Landing Factor, wind components, factored distances and the time-of-arrival check, then emails or downloads the completed worksheet. Also called the DAAP worksheet, the 80% worksheet or the pre-flight landing analysis form.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="DAA Worksheet"><meta name="theme-color" content="#0B1F3A">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
@@ -62,30 +62,14 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
 </section>
 
 <!-- 2 CREW -->
-<style>.crew{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:720px){.crew{grid-template-columns:1fr}}.crew .box{background:var(--soft);border-radius:10px;padding:12px}.crew h3{font-size:14px;margin-bottom:8px}.mini{display:flex;gap:6px;margin-top:8px}.mini button{padding:6px 10px;font-size:12.5px}</style>
 <section class="card"><h2><span class="num">2</span>Crew — Gate 1 (§135.4, Section 1)</h2>
-  <div class="crew">
-    <div class="box"><h3>PIC</h3>
-      <div class="g g2">
-        <div style="grid-column:1 / -1"><label>Pilot</label><select id="picName"><option value="">select pilot…</option><option>Bryan Ferrell</option><option>Marco Soriaga</option><option>Alexander Garcia</option><option>Riese McClellan</option><option>Craig VanderZwaag</option><option>Giancarlo Chico</option></select></div>
-        <div><label>Total time (hr)</label><input id="picTT" type="number" inputmode="numeric"></div>
-        <div><label>Time in B300 (hr)</label><input id="picTIT" type="number" inputmode="numeric"></div>
-        <div><label>Check pilot</label><select id="picCk"><option>No</option><option>Yes</option></select></div>
-      </div>
-      <div class="mini"><button class="sec" id="picSave">Save these times for this pilot</button></div>
-    </div>
-    <div class="box"><h3>SIC</h3>
-      <div class="g g2">
-        <div style="grid-column:1 / -1"><label>Pilot</label><select id="sicName"><option value="">select pilot…</option><option>Bryan Ferrell</option><option>Marco Soriaga</option><option>Alexander Garcia</option><option>Riese McClellan</option><option>Craig VanderZwaag</option><option>Giancarlo Chico</option></select></div>
-        <div><label>Total time (hr)</label><input id="sicTT" type="number" inputmode="numeric"></div>
-        <div><label>SIC time in B300 (hr)</label><input id="sicTIT" type="number" inputmode="numeric"></div>
-        <div><label>High-minimums SIC <span class="auto">auto</span></label><input id="sicHM" readonly value="—"></div>
-      </div>
-      <div class="mini"><button class="sec" id="sicSave">Save these times for this pilot</button></div>
-    </div>
+  <div class="g g2">
+    <div><label>PIC</label><select id="picName"><option value="">select pilot…</option><option>Bryan Ferrell</option><option>Marco Soriaga</option><option>Alexander Garcia</option><option>Riese McClellan</option><option>Craig VanderZwaag</option><option>Giancarlo Chico</option></select></div>
+    <div><label>SIC</label><select id="sicName"><option value="">select pilot…</option><option>Bryan Ferrell</option><option>Marco Soriaga</option><option>Alexander Garcia</option><option>Riese McClellan</option><option>Craig VanderZwaag</option><option>Giancarlo Chico</option></select></div>
   </div>
-  <div id="crewOut" class="note" style="margin-top:10px"></div>
-  <div class="note">Times are the form's items 2–4 (§135.4 total time, time in type, check pilot, high-minimums SIC, 75-hr pairing). Saved per pilot on this device, so they're entered once and updated when they change.</div>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="sicHM">High-minimums SIC — fewer than 100 hr as SIC in the B300 and the PIC is not a check pilot (§135.4(a)(3): the PIC makes the landing)</label>
+  <div id="crewOut" class="note" style="margin-top:6px"></div>
+  <div class="note">§135.4 total time, certificates and 75-hr pairing are verified from the training records by flight locating before release (Section 1.E, §135.63(a)(4)); every pilot on this list meets them, so no hours are entered here.</div>
   <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">High-minimums SIC: the eight PIC-only landing conditions (§135.4(a)(3))</summary>
     <div class="note">DAA-required landing · visibility ≤ 3/4 SM · RVR ≤ 4,000 ft · contaminated runway · braking action less than Good · crosswind component > 15 kt · windshear reported · PIC judgment. Night is not on the list.</div></details>
 </section>
@@ -257,7 +241,7 @@ const AP={
 const LDF={tp:{"6":1.67,"5g":1.92,"5s":2.0,"4":2.2,"3":2.4,"2":2.7,"1":2.9},nr:{"6":1.67,"5g":2.3,"5s":2.6,"4":2.8,"3":3.2,"2":4.0,"1":5.1}};
 const XW={6:25,5:15,4:10,3:10,2:5,1:5,0:0};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null}};
-const FIELDS=["flight","date","eta","reg","ops","lw","picName","picTT","picTIT","picCk","sicName","sicTT","sicTIT","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","iA","iB","iC","iD","iE","sig","flName","rem","attest","ccName","cc"];
+const FIELDS=["flight","date","eta","reg","ops","lw","picName","sicName","sicHM","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","iA","iB","iC","iD","iE","sig","flName","rem","attest","ccName","cc"];
 const val=id=>{const e=$(id);return e.type==="checkbox"?e.checked:e.value};
 const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
 const fmt=n=>n==null?"—":Math.round(n).toLocaleString("en-US");
@@ -316,23 +300,14 @@ function wind(code){
 let R={};
 function compute(){
   const a=curAp(),code=$("rwy").value,r=rwData(code);
-  // crew (§135.4): names from the roster, times entered once per pilot per device
-  const pic=$("picName").value,sic=$("sicName").value;
-  const picTT=num("picTT"),sicTT=num("sicTT"),picTIT=num("picTIT"),sicTIT=num("sicTIT"),ck=$("picCk").value==="Yes";
-  const timesIn=picTT!=null&&sicTT!=null&&picTIT!=null&&sicTIT!=null;
-  const picOK=picTT!=null&&picTT>=1500,sicOK=sicTT!=null&&sicTT>=500,pair=(picTIT||0)>=75||(sicTIT||0)>=75;
-  const hm=sicTIT!=null&&sicTIT<100&&!ck;
-  $("sicHM").value=sicTIT==null?"—":hm?"YES — PIC lands":"No";
+  // crew: vetted roster — names, plus the one status that changes (high-minimums SIC)
+  const pic=$("picName").value,sic=$("sicName").value,hm=$("sicHM").checked;
   const crewReasons=[];
   if(!pic||!sic)crewReasons.push("Select both pilots");
   if(pic&&pic===sic)crewReasons.push("PIC and SIC are the same pilot");
-  if(pic&&sic&&!timesIn)crewReasons.push("Enter both pilots' total time and time in type");
-  if(picTT!=null&&!picOK)crewReasons.push("PIC total time under 1,500 hr");
-  if(sicTT!=null&&!sicOK)crewReasons.push("SIC total time under 500 hr");
-  if(timesIn&&!pair)crewReasons.push("75-hr crew pairing not met — neither pilot has 75 hr in the B300");
   if($("ops").value.startsWith("Part 91"))crewReasons.push("Part 91 positioning — DAAP and this worksheet do not apply");
   const g1=crewReasons.length===0;
-  $("crewOut").innerHTML=g1?'<span class="pill ok">Crew eligible</span> '+esc(pic)+' '+fmt(picTT)+' hr / '+esc(sic)+' '+fmt(sicTT)+' hr · 75-hr pairing met · DAAP training on file (Form 01T)'+(hm?' · <b>high-minimums SIC: PIC makes this landing</b>':''):'<span class="pill '+((!pic||!sic||(pic&&sic&&!timesIn&&crewReasons.length===1))?"off":"bad")+'">'+esc(crewReasons[0])+'</span>'+(crewReasons.length>1?' '+crewReasons.slice(1).map(esc).join(" · "):'');
+  $("crewOut").innerHTML=g1?'<span class="pill ok">Crew eligible</span> '+esc(pic)+' / '+esc(sic)+' — §135.4 minimums, 75-hr pairing and DAAP training verified from records'+(hm?' · <b>high-minimums SIC: PIC makes this landing</b>':''):'<span class="pill '+((!pic||!sic)?"off":"bad")+'">'+esc(crewReasons[0])+'</span>';
   // airport
   const aptReasons=[];
   if(!$("notam").checked)aptReasons.push("NOTAMs not yet checked");
@@ -409,7 +384,7 @@ function compute(){
   // subject + text
   const dest=$("apt").value;
   $("subj").value="Form CAC-DAAP 01 — "+($("flight").value||"flight")+" "+($("date").value||"")+" — "+dest+" Rwy "+code+" — "+std+(RB?(release?" — releasable":" — NOT releasable"):"");
-  R={std,fac,why,code,dest,w,xwl,rcc,pb,rcc0,RA,RB,tm,tf,tr,tok,altOK,crewReasons,aptReasons,condReasons,melReasons,melOk,release,r,hm,pair,ck};
+  R={std,fac,why,code,dest,w,xwl,rcc,pb,rcc0,RA,RB,tm,tf,tr,tok,altOK,crewReasons,aptReasons,condReasons,melReasons,melOk,release,r,hm};
   $("out").textContent=buildText();
   $("bMail").href="mailto:dispatch@clipperaviation.com?"+($("cc").value?"cc="+encodeURIComponent($("cc").value.trim())+"&":"")+"subject="+encodeURIComponent($("subj").value)+"&body="+encodeURIComponent($("out").textContent);
   saveDraft();
@@ -425,9 +400,9 @@ function formRows(){
   const altTxt=$("altApt").value?v("altApt")+" / Rwy "+v("altRwy")+" / "+v("altFac").split(" ")[0]+" / "+(R.altOK==null?"distances not entered":(R.altOK?"Y":"N")+" — "+fmt(num("altD")*parseFloat($("altFac").value))+" vs "+n("altL")+" ft"):"None required";
   return [
     ["Flight / date / aircraft registration", v("flight")+" / "+fmtDate($("date").value)+($("eta").value?" ETA "+v("eta"):"")+" / "+v("reg")+" · "+v("ops")+($("lw").value?" · planned LW "+n("lw")+" lb":""), ""],
-    ["PIC name, total time, time in type, check pilot (Y/N)", v("picName")+" / "+n("picTT")+" hr / "+n("picTIT")+" hr in B300 / check pilot: "+(R.ck?"Y":"N"), i("iA")],
-    ["SIC name, total time, SIC time in type, high-minimums SIC (Y/N)", v("sicName")+" / "+n("sicTT")+" hr / "+n("sicTIT")+" hr as SIC in B300 / high-minimums SIC: "+(R.hm?"Y — PIC makes the landing":"N"), i("iA")],
-    ["75-hr crew pairing satisfied (Y/N)", (R.pair?"Y":"N")+" — "+(num("picTIT")!=null?"PIC "+n("picTIT")+" hr":"")+(num("sicTIT")!=null?", SIC "+n("sicTIT")+" hr":"")+" in the B300", i("iA")],
+    ["PIC name, total time, time in type, check pilot (Y/N)", v("picName")+" — §135.4 minimums verified from training records (Section 1.E)", i("iA")],
+    ["SIC name, total time, SIC time in type, high-minimums SIC (Y/N)", v("sicName")+" — §135.4 minimums verified from training records; high-minimums SIC: "+(R.hm?"Y — PIC makes the landing":"N"), i("iA")],
+    ["75-hr crew pairing satisfied (Y/N)", "Y — verified from training records (Section 1.E)", i("iA")],
     ["Destination / runway(s) evaluated / LDA after NOTAMs", R.dest+" / Rwy "+rB+" (planned)"+(rA!==rB?", Rwy "+rA+" (still air)":"")+" / "+n("lda")+" ft (published "+v("ldaPub")+")", i("iB")],
     ["On Approved Airport List (Y/N) or first-time evaluation attached", "Y — Rev 0 Section 6.B · NOTAMs checked: "+yn("notam"), i("iB")],
     ["Forecast at ETA: wind, temperature, altimeter, surface condition, RwyCC", v("wxSrc")+" · wind "+windTxt+" · "+v("temp")+" °C · "+v("alt")+" inHg · "+v("sfc")+" · RwyCC "+R.rcc0+(R.rcc<R.rcc0?" → "+R.rcc+" (braking report "+pbarTxt+" governs)":" · braking report "+pbarTxt)+" · Rwy "+rB+": "+comp+(($("dWs").checked||$("dTs").checked||$("dFrz").checked)?" · "+[$("dWs").checked?"windshear":"",$("dTs").checked?"TS within 10 NM":"",$("dFrz").checked?"precip near freezing":""].filter(Boolean).join(", "):""), i("iC")],
@@ -498,9 +473,6 @@ function pdfName(){return "CAC-DAAP-01_"+($("date").value||"date")+"_"+(($("flig
 function saveDraft(){const d={};FIELDS.forEach(id=>d[id]=val(id));LS("daa.draft",d)}
 function loadDraft(){const d=LS("daa.draft");if(!d)return;FIELDS.forEach(id=>{if(!(id in d))return;const e=$(id);if(e.type==="checkbox")e.checked=!!d[id];else e.value=d[id];});fillRunways(true);FIELDS.forEach(id=>{if(id in d){const e=$(id);if(e.tagName==="SELECT")e.value=d[id]}});}
 const PILOT_EMAIL={};
-function profiles(){return LS("daa.pilots2")||{}}
-function applyProfile(pre){const name=$(pre+"Name").value;const p=profiles()[name];$(pre+"TT").value=p&&p.tt!=null?p.tt:"";$(pre+"TIT").value=p?(pre==="pic"?(p.tit!=null?p.tit:""):(p.sictit!=null?p.sictit:"")):"";if(pre==="pic")$("picCk").value=p&&p.ck?"Yes":"No";}
-function saveProfile(pre){const name=$(pre+"Name").value;if(!name){setStatus("Select the pilot first.","warn");return}const all=profiles();const old=all[name]||{};all[name]={tt:num(pre+"TT"),tit:pre==="pic"?num("picTIT"):old.tit,sictit:pre==="sic"?num("sicTIT"):old.sictit,ck:pre==="pic"?$("picCk").value==="Yes":!!old.ck};LS("daa.pilots2",all);setStatus("Saved "+name+"'s times on this device.","ok")}
 function ccMap(){return Object.assign({},PILOT_EMAIL,LS("daa.ccmap")||{})}
 function applyCc(){const n=$("ccName").value;$("cc").value=n?(ccMap()[n]||""):"";}
 function rememberCc(){const n=$("ccName").value,a=$("cc").value.trim();if(!n||!a)return;const m=LS("daa.ccmap")||{};m[n]=a;LS("daa.ccmap",m)}
@@ -556,8 +528,7 @@ document.querySelectorAll("input,select,textarea").forEach(e=>{e.addEventListene
   if(id==="lda")syncRunway();
   compute();
 })});
-$("picName").addEventListener("change",()=>{applyProfile("pic");compute()});$("sicName").addEventListener("change",()=>{applyProfile("sic");compute()});
-$("picSave").onclick=()=>saveProfile("pic");$("sicSave").onclick=()=>saveProfile("sic");
+$("picName").addEventListener("change",compute);$("sicName").addEventListener("change",compute);
 $("ccName").addEventListener("change",()=>{applyCc();compute()});
 $("bGmail").onclick=sendGmail;$("bPdf").onclick=downloadPdf;$("bShare").onclick=sharePdf;$("bCopy").onclick=copyText;
 $("bClear").onclick=()=>{const keep={reg:$("reg").value};FIELDS.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(e.tagName==="SELECT")e.selectedIndex=0;else e.value=""});$("reg").value=keep.reg;$("date").valueAsDate=new Date();$("lda").dataset.auto="1";$("rA").dataset.touched="";$("rB").dataset.touched="";fillRunways(false);compute();setStatus("Cleared.","off")};
