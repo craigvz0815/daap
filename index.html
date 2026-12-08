@@ -533,7 +533,7 @@ async function sharePdf(){
   if(!$("attest").checked){setStatus("Tick the PIC attestation before sending.","warn");return}
   {const left=[...document.querySelectorAll(".vi")].filter(c=>!c.checked).length;if(left){setStatus("Verify every worksheet item in section 10 before sending ("+left+" left).","warn");return}}
   try{const file=new File([makePdf().output("blob")],pdfName(),{type:"application/pdf"});
-    await navigator.share({files:[file],title:$("subj").value,text:"To: dispatch@clipperaviation.com"+($("cc").value?"  Cc: "+$("cc").value.trim():"")+"\n\n"+coverNote()});
+    await navigator.share({files:[file],title:$("subj").value,text:coverNote()});
     setStatus("Shared — in Mail, address it to dispatch@clipperaviation.com"+($("cc").value?" and cc "+$("cc").value.trim():"")+".","ok");rememberCc()}
   catch(e){if(e&&e.name==="AbortError"){setStatus("Share cancelled.","off")}else setStatus("Sharing is not available here — use Download PDF or Open in Mail app.","warn")}
 }
