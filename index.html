@@ -211,9 +211,8 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
     <label class="chk"><input type="checkbox" class="vi" id="v18"><span class="vn">18</span>PIC signature / flight-locating acceptance</label>
   </div>
   <div class="vsum" id="vsum"></div>
-  <div class="g g3" style="margin-top:10px">
+  <div class="g g2" style="margin-top:10px">
     <div><label>PIC signature (type full name)</label><input id="sig"></div>
-    <div><label>Flight locating acceptance (dispatcher, if known)</label><input id="flName" placeholder="leave blank — dispatch completes on acceptance"></div>
     <div><label>Remarks</label><input id="rem"></div>
   </div>
   <label class="chk" style="margin-top:10px"><input type="checkbox" id="attest">I confirm items A–C of Section 1.E and the entries above for this flight.</label>
@@ -259,7 +258,7 @@ const AP={
 const LDF={tp:{"6":1.67,"5g":1.92,"5s":2.0,"4":2.2,"3":2.4,"2":2.7,"1":2.9},nr:{"6":1.67,"5g":2.3,"5s":2.6,"4":2.8,"3":3.2,"2":4.0,"1":5.1}};
 const XW={6:25,5:15,4:10,3:10,2:5,1:5,0:0};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null}};
-const FIELDS=["flight","date","eta","reg","ops","lw","picName","sicName","sicHM","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11","v12","v13","v14","v15","v16","v17","v18","sig","flName","rem","attest","ccName","cc"];
+const FIELDS=["flight","date","eta","reg","ops","lw","picName","sicName","sicHM","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","v1","v2","v3","v4","v5","v6","v7","v8","v9","v10","v11","v12","v13","v14","v15","v16","v17","v18","sig","rem","attest","ccName","cc"];
 const val=id=>{const e=$(id);return e.type==="checkbox"?e.checked:e.value};
 const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
 const fmt=n=>n==null?"—":Math.round(n).toLocaleString("en-US");
@@ -438,7 +437,7 @@ function formRows(){
     ["Crosswind limit for condition (Section 4.E)", R.xwl+" kt"+(w?" · crosswind at ETA "+(w.gxw!=null?w.gxw:w.xw).toFixed(0)+" kt":""), i(15)],
     ["Planning standard applied: 60% / 80% DAAP", R.std, i(16)],
     ["TOA assessment: factor 1.15 or LDF ___ ; result ___ ft vs LDA ___ ft", (R.tf?("factor "+R.tf.toFixed(2)+" ("+R.tm+")"+(R.tr?" · result "+R.tr+" ft → "+(R.tok?"within LDA":"EXCEEDS LDA"):"")):R.tm)+($("brief").value?" · briefed: "+v("brief"):""), i(17)],
-    ["PIC signature / flight-locating acceptance", "PIC: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest")+" · "+new Date().toLocaleString("en-US",{dateStyle:"short",timeStyle:"short"})+" / Flight locating acceptance: "+($("flName").value||"________________ (dispatch, on acceptance)"), i(18)],
+    ["PIC signature / flight-locating acceptance", "PIC: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest")+" · "+new Date().toLocaleString("en-US",{dateStyle:"short",timeStyle:"short"})+" / Flight locating acceptance: ________________ (dispatch)", i(18)],
   ];
 }
 function resultLine(){return R.RB?(R.release?"RELEASABLE at "+R.std+", Landing Factor "+R.fac.toFixed(2):"NOT RELEASABLE AS PLANNED — reduce weight, change runway or alternate, or do not release"):"distances not entered"}
