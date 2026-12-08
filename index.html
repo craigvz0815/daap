@@ -228,15 +228,15 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
     <div><label>Subject <span class="auto">auto</span></label><input id="subj" readonly></div>
   </div>
   <div class="send">
-    <button id="bGmail" style="display:none">Send with Gmail</button>
-    <button class="amb" id="bPdf" style="display:none">Download PDF</button>
-    <button class="amb" id="bShare" style="display:none">Share PDF (Mail…)</button>
+    <button id="bGmail" style="display:none">Send with Gmail — PDF attached</button>
+    <button class="amb" id="bShare" style="display:none">Share PDF to Mail</button>
+    <a id="bMail" class="amb" style="display:inline-block;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none;background:var(--amber);color:var(--navy)" href="#">Download PDF + open Mail</a>
+    <button class="sec" id="bPdf" style="display:none">Download PDF only</button>
     <button class="sec" id="bCopy">Copy as text (fallback)</button>
-    <a id="bMail" class="sec" style="display:inline-block;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none;background:var(--soft);color:var(--ink);border:1px solid var(--line)" href="#">Open in Mail app</a>
     <button class="sec" id="bClear">Clear worksheet</button>
   </div>
   <div class="status" id="status"></div>
-  <div class="note" id="sendNote">The email is the Form CAC-DAAP 01 PDF with a short cover note. In claude.ai, Send with Gmail attaches it and sends to dispatch. On the web app, Share PDF hands it to Mail with the note; Open in Mail app starts the note — attach the downloaded PDF. Copy as text is the fallback if a PDF cannot be made.</div>
+  <div class="note" id="sendNote">The email is the Form CAC-DAAP 01 PDF with a short cover note. <b>Send with Gmail</b> (in claude.ai) attaches and sends it. <b>Share PDF to Mail</b> (iPad, or Safari on a Mac) hands the PDF to Mail with the note. <b>Download PDF + open Mail</b> saves the PDF to Downloads and opens the message — a mail link cannot attach a file, so drag the PDF in. Copy as text is the fallback if a PDF cannot be made.</div>
   <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">Preview the worksheet as text</summary><pre id="out"></pre></details>
 </section>
 
@@ -556,7 +556,13 @@ $("picName").addEventListener("change",compute);$("sicName").addEventListener("c
 $("ccName").addEventListener("change",()=>{applyCc();compute()});
 $("bGmail").onclick=sendGmail;$("bPdf").onclick=downloadPdf;$("bShare").onclick=sharePdf;$("bCopy").onclick=copyText;
 $("bClear").onclick=()=>{const keep={reg:$("reg").value};FIELDS.forEach(id=>{const e=$(id);if(e.type==="checkbox")e.checked=false;else if(e.tagName==="SELECT")e.selectedIndex=0;else e.value=""});$("reg").value=keep.reg;$("date").valueAsDate=new Date();$("lda").dataset.auto="1";$("rA").dataset.touched="";$("rB").dataset.touched="";fillRunways(false);compute();setStatus("Cleared.","off")};
-$("bMail").addEventListener("click",()=>{setTimeout(()=>setStatus("If no mail window opened, use Copy worksheet text — mail links are blocked in some views.","warn"),800)});
+$("bMail").addEventListener("click",ev=>{
+  if(inClaude){ev.preventDefault();setStatus("Use Send with Gmail here — mail links do not open inside claude.ai.","warn");return}
+  if(!$("attest").checked){ev.preventDefault();setStatus("Tick the PIC attestation before sending.","warn");return}
+  const left=[...document.querySelectorAll(".vi")].filter(c=>!c.checked).length;if(left){ev.preventDefault();setStatus("Verify every worksheet item in section 10 before sending ("+left+" left).","warn");return}
+  let saved=false;try{if(window.jspdf){makePdf().save(pdfName());saved=true}}catch(e){}
+  setStatus(saved?"PDF saved to Downloads ("+pdfName()+") — drag it into the message that just opened.":"The PDF could not be built — use Copy as text.",saved?"ok":"bad");
+});
 
 // init
 $("date").valueAsDate=new Date();
