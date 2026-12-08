@@ -97,7 +97,7 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
     </div>
   </div>
   <div class="wx" style="margin-top:10px">
-    <div><label>Wind dir (°)</label><input id="wdir" type="number" inputmode="numeric" placeholder="220"></div>
+    <div><label>Wind dir (° or VRB)</label><input id="wdir" type="text" autocapitalize="characters" autocomplete="off" placeholder="220 or VRB"></div>
     <div><label>Speed (kt)</label><input id="wspd" type="number" inputmode="numeric"></div>
     <div><label>Gust (kt)</label><input id="wgst" type="number" inputmode="numeric"></div>
     <div><label>Temp (°C)</label><input id="temp" type="number" inputmode="numeric"></div>
@@ -271,7 +271,7 @@ function syncRunway(){
 function parseWx(){
   const t=$("wxText").value.toUpperCase();
   const w=t.match(/(?:^|\s)(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT/);
-  if(w){$("wdir").value=w[1]==="VRB"?"":w[1];$("wspd").value=parseInt(w[2],10);$("wgst").value=w[3]?parseInt(w[3],10):"";$("wref").value="T";if(w[1]==="VRB")$("wdir").placeholder="VRB";}
+  if(w){$("wdir").value=w[1]==="VRB"?"VRB":w[1];$("wspd").value=parseInt(w[2],10);$("wgst").value=w[3]?parseInt(w[3],10):"";$("wref").value="T";}
   const tm=t.match(/\s(M?\d{2})\/(M?\d{2})(?:\s|$)/);if(tm)$("temp").value=parseInt(tm[1].replace("M","-"),10);
   const al=t.match(/\sA(\d{4})(?:\s|$)/);if(al)$("alt").value=(parseInt(al[1],10)/100).toFixed(2);
   if(/^\s*TAF/.test(t)||/\bFM\d{6}\b|\bTEMPO\b|\bBECMG\b/.test(t))$("wxSrc").value="TAF";else if(/^\s*(METAR|SPECI|K[A-Z]{3}\s\d{6}Z)/.test(t))$("wxSrc").value="METAR / ASOS";
@@ -280,9 +280,13 @@ function parseWx(){
 }
 
 // ---- wind components
+function isVrb(){return /^\s*(v|vr|vrb|var|variable)\s*$/i.test($("wdir").value)}
 function wind(code){
   const r=rwData(code);if(!r||r.h==null)return null;
-  const d=num("wdir"),s=num("wspd"),g=num("wgst");if(d==null||s==null)return null;
+  const raw=$("wdir").value.trim();let s=num("wspd");const g=num("wgst");
+  if(/^calm$/i.test(raw)){return{hw:0,xw:0,ghw:null,gxw:null,calm:true}}
+  if(isVrb()){if(s==null)return null;return{hw:0,xw:s,ghw:g?0:null,gxw:g?g:null,vrb:true}}
+  const d=parseFloat(raw);if(isNaN(d)||s==null)return null;
   const v=curAp().v,mag=$("wref").value==="T"?d-v:d;
   const a=((mag-r.h)%360+360)%360,rad=a*Math.PI/180;
   const hw=s*Math.cos(rad),xw=Math.abs(s*Math.sin(rad));
@@ -333,8 +337,12 @@ function compute(){
   if($("force60").checked){std="60%";fac=sfc==="Dry"?1.67:1.92;why="PIC elected the 60% standard."}
   // wind display
   const c=$("comp");c.innerHTML="";
-  if(w){const tw=-w.hw;const add=(t,cls)=>{const s=document.createElement("span");s.className="pill "+cls;s.textContent=t;c.appendChild(s)};
-    add("Rwy "+code+": "+(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt"+(w.ghw!=null?" (gust "+(w.ghw>=0?w.ghw.toFixed(0):"tail "+(-w.ghw).toFixed(0))+")":""),tw>0.05||(w.ghw!=null&&w.ghw<-0.05)?"bad":"ok");
+  if(w&&w.vrb){const add=(t,cls)=>{const s=document.createElement("span");s.className="pill "+cls;s.textContent=t;c.appendChild(s)};
+    add("Variable "+num("wspd")+" kt"+(w.gxw!=null?" G"+w.gxw.toFixed(0):"")+": no headwind credit, no tailwind assumed",w.xw>0?"warn":"ok");
+    add("crosswind up to "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · limit "+xwl+" kt",(w.gxw!=null?w.gxw:w.xw)>xwl?"bad":"ok");
+    add("confirm the runway in use with ATIS/tower before descent — either end may be active","off");
+  }else if(w){const tw=-w.hw;const add=(t,cls)=>{const s=document.createElement("span");s.className="pill "+cls;s.textContent=t;c.appendChild(s)};
+    add("Rwy "+code+": "+(w.calm?"calm":(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt"+(w.ghw!=null?" (gust "+(w.ghw>=0?w.ghw.toFixed(0):"tail "+(-w.ghw).toFixed(0))+")":"")),tw>0.05||(w.ghw!=null&&w.ghw<-0.05)?"bad":"ok");
     add("crosswind "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · limit "+xwl+" kt",(w.gxw!=null?w.gxw:w.xw)>xwl?"bad":"ok");
     const oc=Object.keys(a.rw).find(k=>k!==code);if(oc){const wo=wind(oc);if(wo)add("Rwy "+oc+": "+(wo.hw>=0?"headwind "+wo.hw.toFixed(0):"tailwind "+(-wo.hw).toFixed(0))+" kt · xw "+wo.xw.toFixed(0),"off");}
     add("winds "+($("wref").value==="T"?"true → magnetic, var "+a.v+"°E":"magnetic"),"off");
@@ -397,8 +405,9 @@ function buildText(){
   L.push("On Approved Airport List: Yes — Rev 0 Section 6.B");
   L.push("");
   L.push("C. FORECAST AT ETA AND FACTOR  (PIC initial: "+v("iC")+")");
-  L.push("Source: "+v("wxSrc")+" · wind "+v("wdir")+"° / "+v("wspd")+" kt"+($("wgst").value?" G"+v("wgst"):"")+" ("+($("wref").value==="T"?"true":"magnetic")+") · temp "+v("temp")+" °C · altimeter "+v("alt")+" · surface "+v("sfc")+" · RwyCC "+R.rcc0+(R.pb!=null?" · braking report code "+R.pb+(R.pb<R.rcc0?" (governs → "+R.rcc+")":""):""));
-  if(w)L.push("Components Rwy "+R.code+": "+(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt · crosswind "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · crosswind limit for condition (4.E): "+R.xwl+" kt");
+  L.push("Source: "+v("wxSrc")+" · wind "+(isVrb()?"VRB":v("wdir")+"°")+" / "+v("wspd")+" kt"+($("wgst").value?" G"+v("wgst"):"")+" ("+($("wref").value==="T"?"true":"magnetic")+") · temp "+v("temp")+" °C · altimeter "+v("alt")+" · surface "+v("sfc")+" · RwyCC "+R.rcc0+(R.pb!=null?" · braking report code "+R.pb+(R.pb<R.rcc0?" (governs → "+R.rcc+")":""):""));
+  if(w&&w.vrb)L.push("Components Rwy "+R.code+": wind variable — no headwind credit, no tailwind assumed; crosswind up to "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · crosswind limit for condition (4.E): "+R.xwl+" kt · runway in use to be confirmed with ATIS/tower");
+  else if(w)L.push("Components Rwy "+R.code+": "+(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt · crosswind "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · crosswind limit for condition (4.E): "+R.xwl+" kt");
   L.push("Disqualifiers: windshear "+yn("dWs")+" · TS within 10 NM "+yn("dTs")+" · precip near freezing "+yn("dFrz"));
   L.push("Planning standard applied: "+R.std+" · Landing Factor used: "+R.fac.toFixed(2)+" — "+R.why+($("force60").checked?" (PIC election)":""));
   const all=[...R.crewReasons,...R.aptReasons,...R.condReasons,...R.melReasons];if(all.length)L.push("Gate findings: "+all.join("; "));
