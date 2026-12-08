@@ -231,13 +231,13 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
     <button id="bGmail" style="display:none">Send with Gmail</button>
     <button class="amb" id="bPdf" style="display:none">Download PDF</button>
     <button class="amb" id="bShare" style="display:none">Share PDF (Mail…)</button>
-    <button class="sec" id="bCopy">Copy worksheet text</button>
+    <button class="sec" id="bCopy">Copy as text (fallback)</button>
     <a id="bMail" class="sec" style="display:inline-block;padding:10px 16px;border-radius:8px;font-weight:600;text-decoration:none;background:var(--soft);color:var(--ink);border:1px solid var(--line)" href="#">Open in Mail app</a>
     <button class="sec" id="bClear">Clear worksheet</button>
   </div>
   <div class="status" id="status"></div>
-  <div class="note" id="sendNote">Goes to dispatch@clipperaviation.com. In claude.ai, Send with Gmail uses your own Gmail connector (asks once). On the web app, Share PDF opens the share sheet so Mail attaches the worksheet, Open in Mail app pre-fills the text, and Download PDF saves the file. Copy works everywhere.</div>
-  <pre id="out"></pre>
+  <div class="note" id="sendNote">The email is the Form CAC-DAAP 01 PDF with a short cover note. In claude.ai, Send with Gmail attaches it and sends to dispatch. On the web app, Share PDF hands it to Mail with the note; Open in Mail app starts the note — attach the downloaded PDF. Copy as text is the fallback if a PDF cannot be made.</div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;font-size:13px;color:var(--muted)">Preview the worksheet as text</summary><pre id="out"></pre></details>
 </section>
 
 <p class="note" style="text-align:center;margin-top:20px">Worksheets are retained with the flight-locating record for 90 days (Section 7). This page is a planning aid; the AFM and ForeFlight Runway Analysis remain the performance data of record.</p>
@@ -405,7 +405,7 @@ function compute(){
   $("subj").value="Form CAC-DAAP 01 — "+($("flight").value||"flight")+" "+($("date").value||"")+" — "+dest+" Rwy "+code+" — "+std+(RB?(release?" — releasable":" — NOT releasable"):"");
   R={std,fac,why,code,dest,w,xwl,rcc,pb,rcc0,RA,RB,tm,tf,tr,tok,altOK,crewReasons,aptReasons,condReasons,melReasons,melOk,release,r,hm};
   $("out").textContent=buildText();
-  $("bMail").href="mailto:dispatch@clipperaviation.com?"+($("cc").value?"cc="+encodeURIComponent($("cc").value.trim())+"&":"")+"subject="+encodeURIComponent($("subj").value)+"&body="+encodeURIComponent($("out").textContent);
+  $("bMail").href="mailto:dispatch@clipperaviation.com?"+($("cc").value?"cc="+encodeURIComponent($("cc").value.trim())+"&":"")+"subject="+encodeURIComponent($("subj").value)+"&body="+encodeURIComponent(coverNote()+"\n\n[Attach the downloaded Form CAC-DAAP 01 PDF]");
   saveDraft();
 }
 
@@ -440,6 +440,7 @@ function formRows(){
     ["PIC signature / flight-locating acceptance", "PIC: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest")+" · "+new Date().toLocaleString("en-US",{dateStyle:"short",timeStyle:"short"})+" / Flight locating acceptance: ________________ (dispatch)", i(18)],
   ];
 }
+function coverNote(){return "Form CAC-DAAP 01 attached — "+($("flight").value||"flight")+" · "+fmtDate($("date").value)+" · "+$("reg").value+" · "+R.dest+" Rwy "+R.code+"\nPIC "+($("picName").value||"—")+" / SIC "+($("sicName").value||"—")+"\nResult: "+resultLine()+"\n\nThe ForeFlight Runway Analysis summary is sent separately. Retain both with the flight-locating record for 90 days (Rev 0 Section 8)."}
 function resultLine(){return R.RB?(R.release?"RELEASABLE at "+R.std+", Landing Factor "+R.fac.toFixed(2):"NOT RELEASABLE AS PLANNED — reduce weight, change runway or alternate, or do not release"):"distances not entered"}
 function buildText(){
   const L=[];
@@ -509,9 +510,9 @@ async function sendGmail(){
   {const left=[...document.querySelectorAll(".vi")].filter(c=>!c.checked).length;if(left){setStatus("Verify every worksheet item in section 10 before sending ("+left+" left).","warn");return}}
   $("bGmail").disabled=true;setStatus("Sending…","off");
   try{
-    let attachments=[];
-    try{const b64=makePdf().output("datauristring").split(",")[1];attachments=[{filename:pdfName(),content:b64,mimeType:"application/pdf"}]}catch(e){}
-    const res=await mcp.callTool("Gmail","send_message",{to,cc,subject:$("subj").value,body:$("out").textContent,attachments});
+    let attachments=[],body=coverNote();
+    try{const b64=makePdf().output("datauristring").split(",")[1];attachments=[{filename:pdfName(),content:b64,mimeType:"application/pdf"}]}catch(e){body=coverNote()+"\n\n(PDF could not be built in this view — worksheet text follows)\n\n"+$("out").textContent}
+    const res=await mcp.callTool("Gmail","send_message",{to,cc,subject:$("subj").value,body,attachments});
     const p=res&&res.payload;setStatus("Sent to "+to.join(", ")+(p&&p.id?" (Gmail id "+p.id+")":"")+".","ok");
     rememberCc();
   }catch(e){
@@ -530,7 +531,7 @@ async function sharePdf(){
   if(!$("attest").checked){setStatus("Tick the PIC attestation before sending.","warn");return}
   {const left=[...document.querySelectorAll(".vi")].filter(c=>!c.checked).length;if(left){setStatus("Verify every worksheet item in section 10 before sending ("+left+" left).","warn");return}}
   try{const file=new File([makePdf().output("blob")],pdfName(),{type:"application/pdf"});
-    await navigator.share({files:[file],title:$("subj").value,text:"To: dispatch@clipperaviation.com"+($("cc").value?"  Cc: "+$("cc").value.trim():"")+"\n\n"+$("out").textContent});
+    await navigator.share({files:[file],title:$("subj").value,text:"To: dispatch@clipperaviation.com"+($("cc").value?"  Cc: "+$("cc").value.trim():"")+"\n\n"+coverNote()});
     setStatus("Shared — in Mail, address it to dispatch@clipperaviation.com"+($("cc").value?" and cc "+$("cc").value.trim():"")+".","ok");rememberCc()}
   catch(e){if(e&&e.name==="AbortError"){setStatus("Share cancelled.","off")}else setStatus("Sharing is not available here — use Download PDF or Open in Mail app.","warn")}
 }
