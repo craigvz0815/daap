@@ -67,7 +67,8 @@ button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:10px 16px
     <div><label>PIC</label><select id="picName"><option value="">select pilot…</option><option>Bryan Ferrell</option><option>Marco Soriaga</option><option>Alexander Garcia</option><option>Riese McClellan</option><option>Craig VanderZwaag</option><option>Giancarlo Chico</option></select></div>
     <div><label>SIC</label><select id="sicName"><option value="">select pilot…</option><option>Bryan Ferrell</option><option>Marco Soriaga</option><option>Alexander Garcia</option><option>Riese McClellan</option><option>Craig VanderZwaag</option><option>Giancarlo Chico</option></select></div>
   </div>
-  <div id="crewOut" class="note" style="margin-top:10px"></div>
+  <label class="chk" style="margin-top:8px"><input type="checkbox" id="sicHM">High-minimums SIC — fewer than 100 hr as SIC in the B300 and the PIC is not a check pilot (§135.4(a)(3): the PIC makes the landing)</label>
+  <div id="crewOut" class="note" style="margin-top:6px"></div>
   <div class="note">Every pilot on this list has been verified against §135.4 (total time, certificates, 75-hr pairing) and holds current DAAP training — Section 1 and Form CAC-DAAP 01T. Selecting the names records the crew; no times are entered.</div>
 </section>
 
@@ -238,7 +239,7 @@ const AP={
 const LDF={tp:{"6":1.67,"5g":1.92,"5s":2.0,"4":2.2,"3":2.4,"2":2.7,"1":2.9},nr:{"6":1.67,"5g":2.3,"5s":2.6,"4":2.8,"3":3.2,"2":4.0,"1":5.1}};
 const XW={6:25,5:15,4:10,3:10,2:5,1:5,0:0};
 const LS=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k)||"null");localStorage.setItem(k,JSON.stringify(v));}catch(e){return null}};
-const FIELDS=["flight","date","eta","reg","ops","lw","picName","sicName","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","iA","iB","iC","iD","iE","sig","flName","rem","attest","ccName","cc"];
+const FIELDS=["flight","date","eta","reg","ops","lw","picName","sicName","sicHM","apt","rwy","lda","notam","wxText","wxSrc","sfc","rcc","pbar","wdir","wspd","wgst","temp","alt","wref","dWs","dTs","dFrz","melOk","mRev","melTxt","force60","rA","dA","lA","rB","dB","lB","mlw","told","tko","brief","altApt","altRwy","altFac","altD","altL","iA","iB","iC","iD","iE","sig","flName","rem","attest","ccName","cc"];
 const val=id=>{const e=$(id);return e.type==="checkbox"?e.checked:e.value};
 const num=id=>{const v=parseFloat($(id).value);return isNaN(v)?null:v};
 const fmt=n=>n==null?"—":Math.round(n).toLocaleString("en-US");
@@ -304,7 +305,7 @@ function compute(){
   if(pic&&pic===sic)crewReasons.push("PIC and SIC are the same pilot");
   if($("ops").value.startsWith("Part 91"))crewReasons.push("Part 91 positioning — DAAP and this worksheet do not apply");
   const g1=crewReasons.length===0;
-  $("crewOut").innerHTML=g1?'<span class="pill ok">Crew eligible</span> '+esc(pic)+' / '+esc(sic)+' — §135.4 minimums, 75-hr pairing and DAAP training on file (Section 1)':'<span class="pill '+((!pic||!sic)?"off":"bad")+'">'+esc(crewReasons[0])+'</span>';
+  $("crewOut").innerHTML=g1?'<span class="pill ok">Crew eligible</span> '+esc(pic)+' / '+esc(sic)+' — §135.4 minimums, 75-hr pairing and DAAP training on file (Section 1)'+($("sicHM").checked?' · <b>high-minimums SIC: PIC makes this landing</b>':''):'<span class="pill '+((!pic||!sic)?"off":"bad")+'">'+esc(crewReasons[0])+'</span>';
   // airport
   const aptReasons=[];
   if(!$("notam").checked)aptReasons.push("NOTAMs not yet checked");
@@ -387,71 +388,81 @@ function compute(){
   saveDraft();
 }
 
+function fmtDate(d){if(!d)return "—";const [y,m,dd]=d.split("-");return m&&dd?m+"/"+dd+"/"+y:d}
+function formRows(){
+  const v=id=>$(id).value||"—",yn=id=>$(id).checked?"Y":"N",n=id=>$(id).value?fmt(num(id)):"—",i=id=>($(id).value||"").toUpperCase();
+  const w=R.w,rA=$("rA").value,rB=$("rB").value;
+  const windTxt=(isVrb()?"VRB":v("wdir")+"°")+" / "+v("wspd")+" kt"+($("wgst").value?" G"+v("wgst"):"")+" ("+($("wref").value==="T"?"true":"mag")+")";
+  const pbarTxt=$("pbar").value?$("pbar").options[$("pbar").selectedIndex].text:"none";
+  const comp=w?(w.vrb?"variable — no headwind credit; crosswind up to "+w.xw.toFixed(0)+" kt":(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt, crosswind "+w.xw.toFixed(0)+" kt"):"components not computed";
+  const altTxt=$("altApt").value?v("altApt")+" / Rwy "+v("altRwy")+" / "+v("altFac").split(" ")[0]+" / "+(R.altOK==null?"distances not entered":(R.altOK?"Y":"N")+" — "+fmt(num("altD")*parseFloat($("altFac").value))+" vs "+n("altL")+" ft"):"None required";
+  return [
+    ["Flight / date / aircraft registration", v("flight")+" / "+fmtDate($("date").value)+($("eta").value?" ETA "+v("eta"):"")+" / "+v("reg")+" · "+v("ops")+($("lw").value?" · planned LW "+n("lw")+" lb":""), ""],
+    ["PIC name, total time, time in type, check pilot (Y/N)", v("picName")+" — total time and time in type per training record; §135.4 minimums verified (Section 1 roster)", i("iA")],
+    ["SIC name, total time, SIC time in type, high-minimums SIC (Y/N)", v("sicName")+" — SIC time in type per training record; high-minimums SIC: "+yn("sicHM")+($("sicHM").checked?" (PIC makes the landing)":""), i("iA")],
+    ["75-hr crew pairing satisfied (Y/N)", "Y — vetted crew roster (Section 1)", i("iA")],
+    ["Destination / runway(s) evaluated / LDA after NOTAMs", R.dest+" / Rwy "+rB+" (planned)"+(rA!==rB?", Rwy "+rA+" (still air)":"")+" / "+n("lda")+" ft (published "+v("ldaPub")+")", i("iB")],
+    ["On Approved Airport List (Y/N) or first-time evaluation attached", "Y — Rev 0 Section 6.B · NOTAMs checked: "+yn("notam"), i("iB")],
+    ["Forecast at ETA: wind, temperature, altimeter, surface condition, RwyCC", v("wxSrc")+" · wind "+windTxt+" · "+v("temp")+" °C · "+v("alt")+" inHg · "+v("sfc")+" · RwyCC "+R.rcc0+(R.rcc<R.rcc0?" → "+R.rcc+" (braking report "+pbarTxt+" governs)":" · braking report "+pbarTxt)+" · Rwy "+rB+": "+comp+(($("dWs").checked||$("dTs").checked||$("dFrz").checked)?" · "+[$("dWs").checked?"windshear":"",$("dTs").checked?"TS within 10 NM":"",$("dFrz").checked?"precip near freezing":""].filter(Boolean).join(", "):""), i("iC")],
+    ["Landing Factor used (1.25 / 1.44 / 1.67 / 1.92)", R.fac.toFixed(2)+" — "+R.why+($("force60").checked?" (PIC election)":""), i("iC")],
+    ["ForeFlight unfactored landing distance / factored distance / LDA", "Rwy "+rB+": "+n("dB")+" / "+v("fB")+" / "+n("lB")+" ft"+(rA!==rB?" · Rwy "+rA+": "+n("dA")+" / "+v("fA")+" / "+n("lA")+" ft":""), i("iD")],
+    ["Most favorable runway (still air) acceptable (Y/N)", R.RA?(R.RA.ok?"Y":"N")+" — Rwy "+rA+", margin "+v("mA")+" ft":"— distances not entered", i("iD")],
+    ["Most suitable runway (expected wind) acceptable (Y/N)", R.RB?(R.RB.ok?"Y":"N")+" — Rwy "+rB+", margin "+v("mB")+" ft":"— distances not entered", i("iD")],
+    ["Takeoff from destination acceptable at planned weight (Y/N)", v("tko")+($("mlw").value?" · ForeFlight runway-limited max LW "+n("mlw")+" lb":"")+" · TOLD card: "+v("told"), i("iD")],
+    ["Alternate / runway / factor / acceptable (Y/N)", altTxt, i("iE")],
+    ["MEL items affecting landing (none / list)", R.melOk?"None — PIC attests no Section 5.E item deferred":"DEFERRAL PRESENT — "+v("melTxt")+($("mRev").checked?" · reverse/beta deferred (no-reverse LDF row)":""), i("iE")],
+    ["Crosswind limit for condition (Section 4.E)", R.xwl+" kt"+(w?" · crosswind at ETA "+(w.gxw!=null?w.gxw:w.xw).toFixed(0)+" kt":""), i("iC")],
+    ["Planning standard applied: 60% / 80% DAAP", R.std, i("iC")],
+    ["TOA assessment: factor 1.15 or LDF ___ ; result ___ ft vs LDA ___ ft", (R.tf?("factor "+R.tf.toFixed(2)+" ("+R.tm+")"+(R.tr?" · result "+R.tr+" ft → "+(R.tok?"within LDA":"EXCEEDS LDA"):"")):R.tm)+($("brief").value?" · briefed: "+v("brief"):""), i("iE")],
+    ["PIC signature / flight-locating acceptance", "PIC: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest")+" · "+new Date().toLocaleString("en-US",{dateStyle:"short",timeStyle:"short"})+" / Flight locating: "+v("flName"), ""],
+  ];
+}
+function resultLine(){return R.RB?(R.release?"RELEASABLE at "+R.std+", Landing Factor "+R.fac.toFixed(2):"NOT RELEASABLE AS PLANNED — reduce weight, change runway or alternate, or do not release"):"distances not entered"}
 function buildText(){
-  const v=id=>$(id).value||"—",yn=id=>$(id).checked?"Y":"N",n=id=>$(id).value?fmt(num(id)):"—";
-  const w=R.w;const L=[];
-  L.push("CLIPPER AVIATION CHARTER, INC. — DESTINATION AIRPORT ANALYSIS WORKSHEET");
-  L.push("Form CAC-DAAP 01 · CAC DAAP (C049) Rev 0 · King Air B300");
+  const L=[];
+  L.push("CLIPPER AVIATION CHARTER, INC. — DESTINATION AIRPORT ANALYSIS PROGRAM — KING AIR B300");
+  L.push("SECTION 7. DESTINATION AIRPORT ANALYSIS WORKSHEET (FORM CAC-DAAP 01) · CAC DAAP (C049) Rev 0");
   L.push("Completed "+new Date().toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"}));
   L.push("");
-  L.push("Flight / date / aircraft: "+v("flight")+" / "+v("date")+" ETA "+v("eta")+" / "+v("reg")+"  ["+v("ops")+"]");
-  L.push("Planned landing weight: "+n("lw")+" lb · ForeFlight runway-limited max LW: "+n("mlw")+" lb · TOLD card: "+v("told"));
+  formRows().forEach((r,k)=>{L.push((k+1)+". "+r[0]);L.push("   Entry: "+r[1]+(r[2]?"   [PIC initial: "+r[2]+"]":""));});
   L.push("");
-  L.push("A. CREW  (PIC initial: "+v("iA")+")");
-  L.push("PIC: "+v("picName")+" · SIC: "+v("sicName"));
-  L.push("§135.4 minimums, 75-hr crew pairing and DAAP training: satisfied — vetted crew roster (Section 1, Form CAC-DAAP 01T)");
-  L.push("");
-  L.push("B. DESTINATION  (PIC initial: "+v("iB")+")");
-  L.push("Destination / runway: "+R.dest+" Rwy "+R.code+" · published LDA "+v("ldaPub")+" ft · LDA after NOTAMs "+n("lda")+" ft · NOTAMs checked: "+yn("notam"));
-  if(R.r)L.push("Surface "+R.r.sfc+" · slope "+R.r.slope+" · glidepath "+(R.r.gp!=null?R.r.gp.toFixed(2)+"°":"—")+" · "+R.r.app);
-  L.push("On Approved Airport List: Yes — Rev 0 Section 6.B");
-  L.push("");
-  L.push("C. FORECAST AT ETA AND FACTOR  (PIC initial: "+v("iC")+")");
-  L.push("Source: "+v("wxSrc")+" · wind "+(isVrb()?"VRB":v("wdir")+"°")+" / "+v("wspd")+" kt"+($("wgst").value?" G"+v("wgst"):"")+" ("+($("wref").value==="T"?"true":"magnetic")+") · temp "+v("temp")+" °C · altimeter "+v("alt")+" · surface "+v("sfc")+" · RwyCC "+R.rcc0+(R.pb!=null?" · braking report "+$("pbar").options[$("pbar").selectedIndex].text+(R.rcc<R.rcc0?" (governs → RwyCC "+R.rcc+")":""):""));
-  if(w&&w.vrb)L.push("Components Rwy "+R.code+": wind variable — no headwind credit, no tailwind assumed; crosswind up to "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · crosswind limit for condition (4.E): "+R.xwl+" kt · runway in use to be confirmed with ATIS/tower");
-  else if(w)L.push("Components Rwy "+R.code+": "+(w.hw>=0?"headwind "+w.hw.toFixed(0):"TAILWIND "+(-w.hw).toFixed(0))+" kt · crosswind "+w.xw.toFixed(0)+" kt"+(w.gxw!=null?" (gust "+w.gxw.toFixed(0)+")":"")+" · crosswind limit for condition (4.E): "+R.xwl+" kt");
-  L.push("Disqualifiers: windshear "+yn("dWs")+" · TS within 10 NM "+yn("dTs")+" · precip near freezing "+yn("dFrz"));
-  L.push("Planning standard applied: "+R.std+" · Landing Factor used: "+R.fac.toFixed(2)+" — "+R.why+($("force60").checked?" (PIC election)":""));
-  const all=[...R.crewReasons,...R.aptReasons,...R.condReasons,...R.melReasons];if(all.length)L.push("Gate findings: "+all.join("; "));
-  L.push("");
-  L.push("D. DISTANCES AND TAKEOFF  (PIC initial: "+v("iD")+")");
-  L.push("Most favorable runway, still air — Rwy "+v("rA")+": Actual "+n("dA")+" ft × "+R.fac.toFixed(2)+" = "+v("fA")+" ft vs LDA "+n("lA")+" ft → "+(R.RA?(R.RA.ok?"ACCEPTABLE":"NOT ACCEPTABLE"):"—"));
-  L.push("Most suitable runway, forecast wind — Rwy "+v("rB")+": Actual "+n("dB")+" ft × "+R.fac.toFixed(2)+" = "+v("fB")+" ft vs LDA "+n("lB")+" ft → "+(R.RB?(R.RB.ok?"ACCEPTABLE":"NOT ACCEPTABLE"):"—"));
-  L.push("Takeoff from destination acceptable at planned weight (§135.398): "+v("tko"));
-  L.push("");
-  L.push("E. ALTERNATE, MEL, TOA  (PIC initial: "+v("iE")+")");
-  L.push("Alternate: "+v("altApt")+" Rwy "+v("altRwy")+" · factor "+v("altFac").split(" ")[0]+" · Actual "+n("altD")+" ft · LDA "+n("altL")+" ft → "+v("altP"));
-  L.push("MEL items affecting landing: "+(R.melOk?"None — PIC attests no Section 5.E item deferred":"DEFERRAL PRESENT — "+(v("melTxt"))+($("mRev").checked?" · reverse/beta deferred (no-reverse LDF row)":"")));
-  L.push("TOA assessment: "+R.tm+(R.tf?" · factor "+R.tf.toFixed(2):"")+(R.tr?" · result "+R.tr+" ft → "+(R.tok?"within LDA":"EXCEEDS LDA"):""));
-  L.push("Worst acceptable braking action / triggers briefed: "+v("brief"));
-  L.push("");
-  L.push("RESULT: "+(R.RB?(R.release?"RELEASABLE at "+R.std+", Landing Factor "+R.fac.toFixed(2):"NOT RELEASABLE AS PLANNED"):"distances not entered"));
-  L.push("PIC signature: "+v("sig")+" · attestation (Section 1.E items A–C): "+yn("attest"));
-  L.push("Flight-locating acceptance: "+v("flName")+" · sent to dispatch@clipperaviation.com"+($("ccName").value?" · cc "+$("ccName").value:""));
-  L.push("Remarks: "+v("rem"));
-  L.push("");
-  L.push("Retain with the flight-locating record for 90 days (Section 7). Performance data of record: AFM and ForeFlight Runway Analysis summary.");
+  L.push("RESULT: "+resultLine());
+  if($("rem").value)L.push("Remarks: "+$("rem").value);
+  L.push("Sent to dispatch@clipperaviation.com"+($("ccName").value?" · cc "+$("ccName").value:""));
+  L.push("Retain with the flight-locating record for 90 days (Section 8). Performance data of record: AFM and the ForeFlight Runway Analysis summary.");
   return L.join("\n");
 }
 
-// ---- PDF
+// ---- PDF modelled on the Rev 0 Section 7 form
 function makePdf(){
   const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:"pt",format:"letter"});
-  const W=612,M=48;let y=0;
-  doc.setFillColor(11,31,58);doc.rect(0,0,W,78,"F");
-  doc.setTextColor(242,169,0);doc.setFont("helvetica","bold");doc.setFontSize(8);doc.text("CLIPPER AVIATION CHARTER, INC. · DESTINATION AIRPORT ANALYSIS PROGRAM · CAC DAAP (C049) REV 0",M,26);
-  doc.setTextColor(255,255,255);doc.setFontSize(15);doc.text("Form CAC-DAAP 01 — Destination Airport Analysis Worksheet",M,48);
-  doc.setFontSize(9);doc.setFont("helvetica","normal");doc.setTextColor(202,213,226);doc.text(($("flight").value||"flight")+" · "+($("date").value||"")+" · "+R.dest+" Rwy "+R.code+" · "+R.std+" · factor "+R.fac.toFixed(2),M,66);
-  y=100;doc.setTextColor(31,45,61);
-  const lines=$("out").textContent.split("\n").slice(3);
-  for(const ln of lines){
-    const head=/^[A-E]\. |^RESULT:/.test(ln);
-    doc.setFont("helvetica",head?"bold":"normal");doc.setFontSize(head?10.5:9.5);
-    if(head&&y>110)y+=4;
-    const wrapped=doc.splitTextToSize(ln||" ",W-2*M);
-    for(const wl of wrapped){if(y>740){doc.addPage();y=60}doc.text(wl,M,y);y+=head?14:12.5;}
-  }
-  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFontSize(7.5);doc.setTextColor(107,122,140);doc.setFont("helvetica","normal");doc.text("Form CAC-DAAP 01 · completed "+new Date().toLocaleString("en-US")+" · page "+i+" of "+pages,M,772);}
+  const W=612,H=792,M=46,CW=W-2*M;
+  const header=()=>{doc.setDrawColor(0);doc.setLineWidth(0.6);doc.rect(M,40,CW,14);doc.rect(M,54,CW,14);doc.line(M+CW*0.55,54,M+CW*0.55,68);
+    doc.setFont("helvetica","bold");doc.setFontSize(8.5);doc.setTextColor(0);doc.text("CLIPPER AVIATION CHARTER, INC.",W/2,50,{align:"center"});
+    doc.text("DESTINATION AIRPORT ANALYSIS PROGRAM",M+4,64);doc.text("KING AIR B300",M+CW*0.55+4,64);};
+  const footer=(i,n)=>{doc.setFont("helvetica","bold");doc.setFontSize(8);doc.setTextColor(0);doc.text("Revision: 0",M,H-40);doc.text("Date:    10/01/2026",M,H-30);doc.text("CAC DAAP (C049) Rev0",W-M,H-40,{align:"right"});doc.setFont("helvetica","normal");doc.text("Page "+i+" of "+n,W/2,H-30,{align:"center"});};
+  header();
+  doc.setFont("helvetica","bold");doc.setFontSize(10);doc.text("SECTION 7. DESTINATION AIRPORT ANALYSIS WORKSHEET (FORM CAC-DAAP 01)",M,92);
+  doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(80);doc.text("Completed "+new Date().toLocaleString("en-US",{dateStyle:"medium",timeStyle:"short"})+" · "+($("flight").value||"flight")+" · "+R.dest+" Rwy "+R.code,M,104);doc.setTextColor(0);
+  // table
+  const cols=[CW*0.40,CW*0.49,CW*0.11],x0=M,lh=10.5,pad=3.5;let y=112;
+  const ascii=t=>String(t||"").replace(/→/g,"->").replace(/≥/g,">=").replace(/≤/g,"<=").replace(/−/g,"-").replace(/≈/g,"~");
+  const cell=(txt,w,bold)=>{doc.setFont("helvetica",bold?"bold":"normal");doc.setFontSize(8.3);return doc.splitTextToSize(ascii(txt),w-2*pad)};
+  const drawRow=(cells,bold,fill)=>{const wrapped=cells.map((t,k)=>cell(t,cols[k],bold||k===0));const h=Math.max(...wrapped.map(l=>l.length))*lh+2*pad;
+    if(y+h>H-56){doc.addPage();header();y=84;}
+    let x=x0;doc.setDrawColor(0);doc.setLineWidth(0.5);
+    cells.forEach((t,k)=>{if(fill){doc.setFillColor(217,217,217);doc.rect(x,y,cols[k],h,"FD")}else doc.rect(x,y,cols[k],h);
+      doc.setFont("helvetica",(bold||k===0)?"bold":"normal");doc.setFontSize(8.3);doc.setTextColor(0);doc.text(wrapped[k],x+pad,y+pad+8,{baseline:"alphabetic"});x+=cols[k]});
+    y+=h};
+  drawRow(["Item","Entry","PIC initial"],true,true);
+  formRows().forEach(r=>drawRow(r,false,false));
+  // result block
+  y+=12;if(y+70>H-56){doc.addPage();header();y=84;}
+  const rel=R.RB&&R.release;doc.setFillColor(rel?230:251,rel?242:233,rel?234:231);doc.rect(M,y,CW,24,"F");doc.setFont("helvetica","bold");doc.setFontSize(9.5);doc.setTextColor(rel?46:192,rel?139:57,rel?87:43);doc.text(ascii("RESULT: "+resultLine()),M+6,y+15);doc.setTextColor(0);y+=32;
+  doc.setFont("helvetica","normal");doc.setFontSize(8.3);
+  const tail=["Remarks: "+($("rem").value||"—"),"Sent to dispatch@clipperaviation.com"+($("ccName").value?" · cc "+$("ccName").value:""),"Retain with the flight-locating record for 90 days (Section 8). Performance data of record: AFM and the ForeFlight Runway Analysis summary (attached separately)."];
+  tail.forEach(t=>{const l=doc.splitTextToSize(ascii(t),CW);doc.text(l,M,y);y+=l.length*lh+2});
+  const pages=doc.getNumberOfPages();for(let i=1;i<=pages;i++){doc.setPage(i);footer(i,pages)}
   return doc;
 }
 function pdfName(){return "CAC-DAAP-01_"+($("date").value||"date")+"_"+(($("flight").value||"flight").replace(/[^A-Za-z0-9-]+/g,"-"))+"_"+R.dest+".pdf"}
